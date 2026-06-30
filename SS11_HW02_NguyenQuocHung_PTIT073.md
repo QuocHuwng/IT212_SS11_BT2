@@ -1,92 +1,68 @@
-Dưới đây là bài làm **gộp chung** gồm **Prompt** và **bảng NFR** theo yêu cầu của đề. Chỉ cần copy sang Word là có thể nộp.
+# Bài 2: Tối Ưu Prompt Sinh Docstring & Giải Thích Logic
 
-# BÀI 4: XÂY DỰNG YÊU CẦU PHI CHỨC NĂNG (NFR)
+## 1. Phân tích lỗ hổng của prompt thô sơ hiện tại
+Prompt thô sơ: *"Giải thích hàm này làm gì và thêm comment vào code giúp tôi: [Đoạn code]"*
 
-## Prompt thiết kế
+**Các lỗ hổng cốt lõi:**
+*   **Thiếu Ngữ cảnh (Context):** Không cung cấp thông tin về nghiệp vụ (tính chiết khấu) hay ý nghĩa của các biến (`a, b, c`). Do đó, AI chỉ có thể giải thích logic theo nghĩa đen dựa trên các phép toán (ví dụ: "nếu b bằng 1 thì nhân a với 0.95"), hoàn toàn không giúp đội ngũ hiểu được nghiệp vụ thực tế là gì (b=1 là Silver, b=2 là Gold).
+*   **Thiếu Vai trò (Role) & Mục tiêu rõ ràng (Task):** Không định vị AI là một chuyên gia để tạo ra code chuẩn xác và an toàn để bảo trì. AI có thể trả về một lời giải thích dài dòng như văn xuôi thay vì tập trung vào việc tạo Javadoc chất lượng.
+*   **Thiếu Ràng buộc (Constraint):** Không yêu cầu tuân thủ chuẩn Javadoc hay cách viết inline comment, dẫn đến việc comment được tạo ra có thể lộn xộn, không chuyên nghiệp và không tích hợp tốt với các công cụ tạo tài liệu.
+*   **Thiếu Định dạng (Format):** Không chỉ định rõ cấu trúc đầu ra mong muốn (ví dụ: chỉ trả về mã nguồn đã comment), dẫn đến output có thể lẫn lộn giữa giải thích bằng chữ và code block, gây khó khăn cho việc copy/paste.
 
-### Vai trò (Role)
+## 2. Prompt Tối Ưu (Áp dụng cấu trúc 5 thành phần)
 
-Bạn là Senior Solution Architect kiêm Senior System Analyst với hơn 10 năm kinh nghiệm thiết kế kiến trúc hệ thống Web API quy mô lớn, chuyên xây dựng tài liệu Software Requirement Specification (SRS) theo chuẩn IEEE 830 và tối ưu hiệu năng cho các hệ thống thương mại điện tử sử dụng Spring Boot, MySQL, JWT và Role-Based Access Control (RBAC).
+```text
+Đóng vai là một Senior Java Developer chuyên về Refactoring và Maintainability. 
+Nhiệm vụ của bạn là dịch ngược (reverse engineer) logic, đổi tên biến và sinh chuẩn Javadoc/Inline comments cho đoạn mã nguồn tính toán chiết khấu (hàm cD) dưới đây để phục vụ cho việc bảo trì dự án.
 
-### Mục tiêu (Objective)
+Ngữ cảnh: 
+- Đây là hàm tính toán tổng tiền thanh toán cuối cùng của đơn hàng sau khi áp dụng các chiết khấu. 
+- Mapping nghiệp vụ của các biến như sau: biến `a` là tổng giá trị đơn hàng (orderTotal), biến `b` là hạng thành viên (với b=1 là Silver, b=2 là Gold), và biến `c` là cờ xác nhận có voucher miễn phí vận chuyển (freeship voucher) hay không.
 
-Hãy xây dựng phần **Non-Functional Requirements (NFR)** cho hệ thống **Guai-api (Shop AI)** nhằm đảm bảo hệ thống đáp ứng yêu cầu về hiệu năng, khả năng mở rộng và bảo mật khi phục vụ lượng truy cập lớn.
+Ràng buộc: 
+- Giữ nguyên cấu trúc logic tính toán, tuyệt đối KHÔNG làm thay đổi luồng thực thi để tránh regression bug.
+- Phải đổi tên các biến `a, b, c` và tên hàm `cD` thành các tên có ý nghĩa theo đúng ngữ cảnh nghiệp vụ đã cung cấp (ví dụ: calculateDiscount...).
+- Thêm Javadoc chuẩn (mô tả, @param, @return) ở đầu hàm.
+- Thêm inline comments ngắn gọn, dễ hiểu ở các dòng logic if/else phức tạp.
 
-### Ngữ cảnh (Context)
+Định dạng: 
+Chỉ trả về đoạn mã nguồn Java đã được tối ưu và thêm comments đầy đủ bên trong một khối code markdown duy nhất. Không thêm bất kỳ lời giải thích văn xuôi nào khác.
 
-Hệ thống Guai-api là nền tảng thương mại điện tử cung cấp REST API cho ứng dụng Web và Mobile.
+Đoạn code cần xử lý:
+[Dán đoạn code cũ vào đây]
+```
 
-Công nghệ sử dụng:
+## 3. Kết quả đầu ra của AI (Đã chạy mô phỏng nghiệm thu)
 
-* Spring Boot
-* MySQL
-* JWT Authentication
-* RBAC
-* RESTful API
+*(Giả sử đoạn code cũ là một hàm nhận vào `a`, `b`, `c` và tính toán giảm giá 5% cho b=1, 10% cho b=2, sau đó trừ thêm phí ship nếu c=true)*
 
-Hệ thống cần chuẩn bị hạ tầng cho các sự kiện có lưu lượng truy cập lớn (Flash Sale, khuyến mãi, lễ hội mua sắm...).
-
-### Ràng buộc (Constraints)
-
-AI bắt buộc phải phân tích và đưa ra chỉ tiêu kỹ thuật rõ ràng cho các nội dung sau:
-
-1. **Response Time**
-
-   * Quy định thời gian phản hồi tối đa cho các API tra cứu sản phẩm.
-   * Đề xuất mục tiêu Response Time trong điều kiện bình thường và khi tải cao.
-
-2. **Database Performance**
-
-   * Đề xuất chiến lược tối ưu MySQL.
-   * Xác định các cột cần tạo Index.
-   * Đưa ra khuyến nghị về Composite Index và tối ưu truy vấn.
-
-3. **JWT Security**
-
-   * Quy định thời gian xử lý cấp phát và xác thực JWT.
-   * Yêu cầu bảo mật đối với Access Token và Refresh Token.
-   * Đề xuất cơ chế chống giả mạo Token và ghi Security Log.
-
-Ngoài ra, bổ sung các yêu cầu về:
-
-* Scalability
-* Availability
-* Reliability
-* Logging & Monitoring
-* Error Handling
-* Backup & Recovery
-
-### Định dạng (Output Format)
-
-Xuất kết quả dưới dạng **Markdown Table** gồm các cột:
-
-* NFR ID
-* Category
-* Requirement
-* Technical Target
-* Acceptance Criteria
-
----
-
-# Tài liệu Non-Functional Requirements (NFR)
-
-| NFR ID | Category             | Requirement                                                                     | Technical Target                                                            | Acceptance Criteria                                          |
-| ------ | -------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| NFR-01 | Response Time        | API tra cứu sản phẩm phải phản hồi nhanh trong điều kiện hoạt động bình thường. | Thời gian phản hồi ≤ 500 ms với 95% request.                                | 95% request hoàn thành trong 500 ms.                         |
-| NFR-02 | Response Time        | Hệ thống vẫn đảm bảo hiệu năng khi có lưu lượng truy cập cao.                   | Thời gian phản hồi ≤ 1 giây với 95% request khi tải cao.                    | Không vượt quá 1 giây trong các đợt Flash Sale.              |
-| NFR-03 | Database Performance | Tối ưu MySQL bằng Indexing trên các trường thường xuyên truy vấn.               | Tạo Index cho: product_id, category_id, user_id, email, status, created_at. | Thời gian truy vấn giảm đáng kể, hạn chế Full Table Scan.    |
-| NFR-04 | Database Performance | Sử dụng Composite Index cho các truy vấn nhiều điều kiện.                       | Ví dụ: (category_id, status), (user_id, created_at).                        | Các truy vấn lọc và sắp xếp sử dụng Index hiệu quả.          |
-| NFR-05 | JWT Security         | Thời gian cấp phát Access Token và Refresh Token phải nhanh.                    | Thời gian sinh JWT ≤ 100 ms.                                                | Người dùng nhận Token gần như tức thời sau khi đăng nhập.    |
-| NFR-06 | JWT Security         | Thời gian xác thực JWT phải tối ưu.                                             | Thời gian xác thực Token ≤ 50 ms cho mỗi request.                           | API không bị ảnh hưởng đáng kể bởi bước xác thực.            |
-| NFR-07 | Security             | Access Token có thời gian sống ngắn, Refresh Token có thời gian sống dài hơn.   | Access Token: 15 phút; Refresh Token: 7 ngày.                               | Giảm nguy cơ lộ Token và vẫn đảm bảo trải nghiệm người dùng. |
-| NFR-08 | Security             | JWT phải được ký bằng thuật toán mạnh và lưu trữ an toàn.                       | Sử dụng HS256 hoặc RS256, Secret Key tối thiểu 256 bit.                     | Không chấp nhận Token bị chỉnh sửa hoặc giả mạo.             |
-| NFR-09 | Scalability          | Hệ thống phải có khả năng mở rộng khi số lượng người dùng tăng.                 | Hỗ trợ mở rộng theo chiều ngang (Horizontal Scaling) và Load Balancer.      | Có thể tăng số lượng server mà không thay đổi mã nguồn.      |
-| NFR-10 | Availability         | Hệ thống phải hoạt động liên tục với độ sẵn sàng cao.                           | Uptime ≥ 99.9%.                                                             | Dịch vụ luôn sẵn sàng phục vụ người dùng.                    |
-| NFR-11 | Logging & Monitoring | Ghi nhận đầy đủ các sự kiện hệ thống và bảo mật.                                | Ghi Audit Log, Security Log và Error Log; tích hợp công cụ giám sát.        | Có thể truy vết và phân tích sự cố nhanh chóng.              |
-| NFR-12 | Backup & Recovery    | Dữ liệu phải được sao lưu và có khả năng khôi phục.                             | Sao lưu tự động hằng ngày; thời gian khôi phục (RTO) ≤ 30 phút.             | Hệ thống khôi phục dữ liệu thành công khi xảy ra sự cố.      |
-| NFR-13 | Reliability          | Hệ thống phải xử lý lỗi ổn định và không làm mất dữ liệu.                       | Các giao dịch quan trọng sử dụng Transaction và cơ chế Rollback.            | Đảm bảo tính toàn vẹn dữ liệu khi phát sinh lỗi.             |
-| NFR-14 | Error Handling       | API phải trả về mã lỗi thống nhất và dễ xử lý.                                  | Sử dụng chuẩn HTTP Status Code cùng định dạng JSON Error Response.          | Client nhận được thông tin lỗi rõ ràng và nhất quán.         |
-
-## Kết luận
-
-Các yêu cầu phi chức năng trên giúp hệ thống Guai-api đáp ứng tốt các đợt truy cập lớn, đảm bảo thời gian phản hồi nhanh, tối ưu hiệu suất cơ sở dữ liệu MySQL thông qua chiến lược Indexing, đồng thời tăng cường độ an toàn và hiệu quả của cơ chế xác thực JWT. Bộ NFR này cũng cung cấp các tiêu chí kỹ thuật và tiêu chuẩn nghiệm thu rõ ràng để nhóm phát triển và kiểm thử sử dụng trong quá trình triển khai.
+```java
+/**
+ * Calculates the final total amount for an order after applying membership discounts and free shipping vouchers.
+ * 
+ * @param orderTotal      The initial total amount of the order before any discount.
+ * @param membershipType  The membership tier of the customer (1 for Silver, 2 for Gold).
+ * @param hasFreeShipping A boolean flag indicating whether a free shipping voucher is applied.
+ * @return The final total amount to be paid by the customer, ensuring it does not drop below 0.
+ */
+public double calculateFinalAmount(double orderTotal, int membershipType, boolean hasFreeShipping) {
+    double finalAmount = orderTotal;
+    
+    // Apply discount based on customer's membership tier
+    if (membershipType == 1) {
+        // Silver members get a 5% discount
+        finalAmount = orderTotal * 0.95;
+    } else if (membershipType == 2) {
+        // Gold members get a 10% discount
+        finalAmount = orderTotal * 0.90;
+    }
+    
+    // Deduct shipping fee if a free shipping voucher is used
+    if (hasFreeShipping) {
+        finalAmount = finalAmount - 15000; // Assuming 15,000 is the standard shipping fee
+    }
+    
+    // Ensure the final payable amount is never negative
+    return Math.max(finalAmount, 0);
+}
+```
